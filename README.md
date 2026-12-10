@@ -43,7 +43,7 @@ Then go to https://central.sonatype.com/publishing/deployments and publish the c
 Exclude commit/version to get latest version.
 
 ```
-go get -u github.com/mmcdole/gofeed@[COMMIT/VERSION]
+go get -u github.com/mmcdole/gofeed/v2@[COMMIT/VERSION]
 ```
 
 # Tests in downstream project

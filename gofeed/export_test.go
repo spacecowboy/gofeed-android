@@ -1,12 +1,12 @@
 package gofeedandroid
 
 import (
+	"encoding/json"
 	"testing"
 
+	"github.com/mmcdole/gofeed/v2"
 	"github.com/stretchr/testify/assert"
-	"strings"
-
-	"github.com/mmcdole/gofeed"
+	"github.com/stretchr/testify/require"
 )
 
 func TestCowboyJson(t *testing.T) {
@@ -142,28 +142,22 @@ func TestContentIsRetained(t *testing.T) {
 </rss>
 `
 
-	_, err := ParseBodyBytes([]byte(rss))
+	raw, err := ParseBodyBytes([]byte(rss))
+	require.NoError(t, err)
 
-	assert.NoError(t, err)
+	var parsedFeed gofeed.Feed
+	require.NoError(t, json.Unmarshal(raw, &parsedFeed))
 
-	fp := gofeed.NewParser()
-	// Use custom translator to work around an image quirk
-	fp.RSSTranslator = NewCustomRssTranslator()
-
-	parsedFeed, err := fp.Parse(strings.NewReader(rss))
-	assert.NoError(t, err)
-
-	assert.Equal(t, 1, len(parsedFeed.Items))
+	require.Len(t, parsedFeed.Items, 1)
 
 	item := parsedFeed.Items[0]
 
-	assert.Equal(
-		t,
-		"<img src=\"https://bucket.index.hr/b/index/8614caa6-f80f-4ee3-9f9a-abd0588407a1.png\"/> BELGIJSKA vlada odgodila je zabranu pušenja na terasama ugostiteljskih objekata, koja je trebala stupiti na snagu 2027. Odluka je donesena nakon intervencije suda kako bi se sektoru dalo vremena za prilagodbu.",
-		item.Custom["content"],
-	)
+	wantContent := `<img src="https://bucket.index.hr/b/index/8614caa6-f80f-4ee3-9f9a-abd0588407a1.png"/> BELGIJSKA vlada odgodila je zabranu pušenja na terasama ugostiteljskih objekata, koja je trebala stupiti na snagu 2027. Odluka je donesena nakon intervencije suda kako bi se sektoru dalo vremena za prilagodbu.`
+	assert.Equal(t, wantContent, item.Extensions.Value("", "content"))
 	// Content is populated, this is what becomes available in Java
-	assert.Equal(t, "<img src=\"https://bucket.index.hr/b/index/8614caa6-f80f-4ee3-9f9a-abd0588407a1.png\"/> BELGIJSKA vlada odgodila je zabranu pušenja na terasama ugostiteljskih objekata, koja je trebala stupiti na snagu 2027. Odluka je donesena nakon intervencije suda kako bi se sektoru dalo vremena za prilagodbu.", item.Content)
+	assert.Equal(t, wantContent, item.Content)
+	// gofeed v2 does not scrape <img> tags from HTML content into Item.Image
+	assert.Empty(t, item.Image.URL)
 }
 
 func TestUkrNet(t *testing.T) {
@@ -329,16 +323,11 @@ func TestUkrNet(t *testing.T) {
 </rss>
 `
 
-	_, err := ParseBodyBytes([]byte(ukr))
+	raw, err := ParseBodyBytes([]byte(ukr))
+	require.NoError(t, err)
 
-	assert.NoError(t, err)
+	var parsedFeed gofeed.Feed
+	require.NoError(t, json.Unmarshal(raw, &parsedFeed))
 
-	fp := gofeed.NewParser()
-	// Use custom translator to work around an image quirk
-	fp.RSSTranslator = NewCustomRssTranslator()
-
-	parsedFeed, err := fp.Parse(strings.NewReader(ukr))
-	assert.NoError(t, err)
-
-	assert.Equal(t, 20, len(parsedFeed.Items))
+	assert.Len(t, parsedFeed.Items, 20)
 }
