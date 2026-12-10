@@ -4,26 +4,22 @@ import (
 	"bytes"
 	"encoding/json"
 
-	"github.com/mmcdole/gofeed"
+	"github.com/mmcdole/gofeed/v2"
 )
 
 func parseBytes(fb []byte) ([]byte, error) {
-	var (
-		parsedFeed *gofeed.Feed
-		err        error
-	)
-
-	fp := gofeed.NewParser()
-	// Use custom translator to work around an image quirk
-	fp.RSSTranslator = NewCustomRssTranslator()
-
-	parsedFeed, err = fp.Parse(bytes.NewReader(fb))
-
+	parsedFeed, err := gofeed.Parse(bytes.NewReader(fb))
 	if err != nil {
 		return nil, err
 	}
 
-	b, err := json.Marshal(parsedFeed)
+	for i := range parsedFeed.Items {
+		if parsedFeed.Items[i].Content == "" {
+			if content := parsedFeed.Items[i].Extensions.Value("", "content"); content != "" {
+				parsedFeed.Items[i].Content = content
+			}
+		}
+	}
 
-	return b, err
+	return json.Marshal(parsedFeed)
 }
